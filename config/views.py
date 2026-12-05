@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdmin
 
 from employees.models import Employee
+from departments.models import Department
 from attendance.models import Attendance, AttendanceStatus
 from leaves.models import Leave, LeaveStatus
 
@@ -29,11 +30,7 @@ class AdminStatsView(APIView):
         stats = {
             "total_employees": Employee.objects.count(),
 
-            "total_departments": Employee.objects.values(
-                "department"
-            ).distinct().exclude(
-                department__isnull=True
-            ).count(),
+            "total_departments": Department.objects.count(),
 
             "absent_today": Attendance.objects.filter(
                 date=today,
@@ -226,10 +223,6 @@ class AdminStatsView(APIView):
                 "designation": employee.designation,
                 "joining_date": employee.joining_date,
             })
-
-        # ==================================
-        # FINAL RESPONSE
-        # ==================================
 
         return Response({
             "stats": stats,
