@@ -12,6 +12,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.db.models import Count, Q
 
 from attendance.models import Attendance, AttendanceStatus
 # Create your views here.
@@ -217,5 +218,36 @@ class CancelLeaveView(APIView):
             "message": "Leave request cancelled successfully.",
             "results": LeaveSerializer(leave).data
         }, status=status.HTTP_200_OK)
+
+
+class LeaveStats(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        stats = Leave.objects.aggregate(
+            pending=Count(
+                "id",
+                filter=Q(status=LeaveStatus.PENDING)
+            ),
+            approved=Count(
+                "id",
+                filter=Q(status=LeaveStatus.APPROVED)
+            ),
+            rejected=Count(
+                "id",
+                filter=Q(status=LeaveStatus.REJECTED)
+            ),
+            total=Count("id",),
+        )
+
+        return Response({
+            "pending": stats["pending"],
+            "approved": stats["approved"],
+            "rejected": stats["rejected"],
+            "total": stats["total"],
+        })
+
 
 

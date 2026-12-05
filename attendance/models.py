@@ -47,6 +47,7 @@ class AttendanceSetting(models.Model):
     office_end_time = models.TimeField(default="17:00")
     required_working_hours = models.DecimalField(max_digits=4, decimal_places=2, default=7.0)
     grace_period_minutes = models.PositiveIntegerField(default=15)
+    weekly_holidays = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

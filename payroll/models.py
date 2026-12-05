@@ -1,5 +1,7 @@
+
 from decimal import Decimal
 from django.db import models
+from django.core.validators import MinValueValidator, MaxValueValidator
 from employees.models import Employee
 
 
@@ -12,6 +14,45 @@ class EmployeeSalary(models.Model):
 
     basic_salary = models.DecimalField(
         max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))]
+    )
+
+    allowance = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))]
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.employee} - {self.basic_salary}"
+
+
+class PayrollStatus(models.TextChoices):
+    PENDING = "PENDING", "Pending"
+    PAID = "PAID", "Paid"
+
+
+class Payroll(models.Model):
+
+    employee = models.ForeignKey(
+        Employee,
+        on_delete=models.PROTECT,
+        related_name="payrolls"
+    )
+
+    month = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(12)]
+    )
+
+    year = models.PositiveSmallIntegerField()
+
+    # Salary snapshot
+    basic_salary = models.DecimalField(
+        max_digits=12,
         decimal_places=2
     )
 
@@ -21,41 +62,37 @@ class EmployeeSalary(models.Model):
         default=Decimal("0.00")
     )
 
-    updated_at = models.DateTimeField(auto_now=True)
+    # Attendance snapshot
+    working_days = models.PositiveSmallIntegerField(default=0)
+    present_days = models.PositiveSmallIntegerField(default=0)
+    half_days = models.PositiveSmallIntegerField(default=0)
+    paid_leave_days = models.PositiveSmallIntegerField(default=0)
+    unpaid_leave_days = models.PositiveSmallIntegerField(default=0)
+    absent_days = models.PositiveSmallIntegerField(default=0)
 
-    def __str__(self):
-        return f"{self.employee} - {self.basic_salary}"
-
-
-
-class PayrollStatus(models.TextChoices):
-    PENDING = "PENDING", "Pending"
-    PAID = "PAID", "Paid"
-
-
-class Payroll(models.Model):
-    employee = models.ForeignKey(
-        Employee,
-        on_delete=models.PROTECT,
-        related_name="payrolls"
-    )
-
-    month = models.PositiveSmallIntegerField()
-    year = models.PositiveSmallIntegerField()
-
-    basic_salary = models.DecimalField(max_digits=12, decimal_places=2)
-    allowance = models.DecimalField(
+    # Deductions
+    attendance_deduction = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal("0.00")
     )
+
+    other_deduction = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00")
+    )
+
     deduction = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal("0.00")
     )
 
-    net_salary = models.DecimalField(max_digits=12, decimal_places=2)
+    net_salary = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
 
     status = models.CharField(
         max_length=10,

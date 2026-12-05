@@ -12,6 +12,7 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from accounts.permissions import IsAdmin, IsAdminOrManager
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from django.db.models import Count, Q
 
 # Create your views here.
 
@@ -194,6 +195,46 @@ class AttendanceDetailView(RetrieveUpdateDestroyAPIView):
             permission_classes = [IsAdminOrManager]
 
         return [permission() for permission in permission_classes]
+
+
+
+# attendance stats
+
+class AttendanceStats(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        today = timezone.localdate()
+
+        stats = Attendance.objects.filter(
+            date=today
+        ).aggregate(
+            present=Count(
+                "id",
+                filter=Q(
+                    status__in=[
+                        AttendanceStatus.PRESENT,
+                        AttendanceStatus.LATE
+                    ]
+                )
+            ),
+            absent=Count(
+                "id",
+                filter=Q(status=AttendanceStatus.ABSENT)
+            ),
+            on_leave=Count(
+                "id",
+                filter=Q(status=AttendanceStatus.ON_LEAVE)
+            ),
+            late_arrivals=Count(
+                "id",
+                filter=Q(status=AttendanceStatus.LATE)
+            ),
+        )
+
+        return Response(stats)
         
 
 

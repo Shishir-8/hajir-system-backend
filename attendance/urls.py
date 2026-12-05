@@ -8,6 +8,8 @@ urlpatterns = [
     path('my-attendance/', views.MyAttendanceView.as_view()),
 
     path('', views.AttendanceListCreateView.as_view()),
-    path('<int:pk>/', views.AttendanceDetailView.as_view())
+    path('<int:pk>/', views.AttendanceDetailView.as_view()),
+
+    path('stats/', views.AttendanceStats.as_view()),
 
 ]
